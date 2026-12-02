@@ -6,7 +6,7 @@ import { getClientIp } from "@/lib/security/request-country";
  * AdsBot must see the live site with the AW- tag; otherwise Ads stays on “Set up”.
  */
 const SEARCH_BOT_UA =
-  /Googlebot|Google-InspectionTool|AdsBot-Google|Google-Ads|Mediapartners-Google|Bingbot|DuckDuckBot|Slurp|Applebot|Yandex(Bot|Images)|Baiduspider/i;
+  /Googlebot|Google-InspectionTool|Google Site Verifier|Google-Site-Verification|AdsBot-Google|Google-Ads|Mediapartners-Google|Bingbot|DuckDuckBot|Slurp|Applebot|Yandex(Bot|Images)|Baiduspider/i;
 
 function isPrivateOrLocalIp(ip: string): boolean {
   const n = ip.toLowerCase();

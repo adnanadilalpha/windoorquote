@@ -21,7 +21,9 @@ function isCountryBlockExempt(path: string) {
     path === "/robots.txt" ||
     path === "/sitemap.xml" ||
     path === "/sitemap_index.xml" ||
-    path.startsWith("/sitemap/")
+    path.startsWith("/sitemap/") ||
+    // GSC HTML file upload — must stay public (Google Site Verifier).
+    /^\/google[a-z0-9]+\.html$/i.test(path)
   );
 }
 
