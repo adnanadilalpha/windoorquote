@@ -17,12 +17,12 @@ export function organizationJsonLd() {
     "@type": ["Organization", "ProfessionalService"],
     "@id": `${SITE_URL}/#organization`,
     name: SITE_LEGAL_NAME,
-    alternateName: ["WDQ", "WinDoorQuote"],
+    alternateName: ["WDQ", "WinDoorQuote", "WinDoor Quote WDQ"],
     url: SITE_URL,
     logo: absoluteUrl("/images/logo.png"),
     image: absoluteUrl("/images/hero.jpg"),
     description:
-      "Cloud based ERP and quoting software for window, door, and screen manufacturers.",
+      "WDQ (WinDoor Quote) provides cloud-based window and door quoting software and ERP for fenestration manufacturers.",
     foundingLocation: {
       "@type": "Place",
       address: {
@@ -49,11 +49,14 @@ export function organizationJsonLd() {
       availableLanguage: ["English"],
     },
     knowsAbout: [
+      "Window and door quoting software",
+      "WDQ",
       "Window manufacturing software",
       "Door manufacturing software",
       "Cloud ERP quoting",
       "CNC integration",
       "Dealer quoting portals",
+      "Fenestration ERP",
     ],
   };
 }
@@ -64,7 +67,10 @@ export function websiteJsonLd() {
     "@type": "WebSite",
     "@id": `${SITE_URL}/#website`,
     name: SITE_NAME,
+    alternateName: ["WDQ", "WinDoor Quote"],
     url: SITE_URL,
+    description:
+      "Official site for WDQ — window and door quoting software for manufacturers.",
     publisher: { "@id": `${SITE_URL}/#organization` },
     inLanguage: "en-US",
     potentialAction: {
@@ -81,12 +87,13 @@ export function softwareApplicationJsonLd() {
     "@type": "SoftwareApplication",
     "@id": `${MFG_URL}#software`,
     name: "WinDoor Quote",
+    alternateName: ["WDQ", "WinDoor Quote WDQ"],
     applicationCategory: "BusinessApplication",
-    applicationSubCategory: "ERP and quoting software",
+    applicationSubCategory: "Window and door quoting software",
     operatingSystem: "Web",
-    url: MFG_URL,
+    url: SITE_URL,
     description:
-      "Cloud based ERP and quoting software for window, door, screen, and partition manufacturers — including CNC integration, inventory, production scheduling, and dealer quoting.",
+      "WDQ is cloud-based window and door quoting software and ERP for window, door, screen, and partition manufacturers — including CNC integration, inventory, production scheduling, and dealer quoting.",
     featureList: [
       "Cloud based quoting",
       "CNC integration",

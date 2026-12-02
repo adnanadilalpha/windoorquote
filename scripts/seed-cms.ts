@@ -84,10 +84,9 @@ async function main() {
     {
       key: "site_meta",
       value: {
-        title:
-          "Cloud Based Window and Door Quoting Software • WinDoor Quote",
+        title: "Window and Door Quoting Software (WDQ) • WinDoor Quote",
         description:
-          "Taking the complex and making it simple. WDQ is a cloud based ERP Window and Door Quoting Software for manufacturers that is fast, reliable, and intuitive.",
+          "WDQ (WinDoor Quote) is cloud-based window and door quoting software and ERP for fenestration manufacturers — fast, reliable, and built for shops that quote, produce, and ship.",
       },
     },
     {

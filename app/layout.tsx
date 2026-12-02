@@ -19,11 +19,11 @@ const openSans = Open_Sans({
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "Cloud Based Window and Door Quoting Software • WinDoor Quote",
+    default: "Window and Door Quoting Software (WDQ) • WinDoor Quote",
     template: `%s • ${SITE_NAME}`,
   },
   description:
-    "Taking the complex and making it simple. WDQ is a cloud based ERP Window and Door Quoting Software for manufacturers that is fast, reliable, and intuitive.",
+    "WDQ (WinDoor Quote) is cloud-based window and door quoting software and ERP for fenestration manufacturers — fast, reliable, and built for shops that quote, produce, and ship.",
   // Per-page generateMetadata supplies canonical + og:url/title/description.
   openGraph: {
     type: "website",

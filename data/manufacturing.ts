@@ -1,7 +1,8 @@
 export const manufacturingMeta = {
-  title: "Window and Door Manufacturing Software • WinDoor Quote",
+  title:
+    "Window and Door Manufacturing Software | WDQ Quoting • WinDoor Quote",
   description:
-    "Based in Omaha, Nebraska, WDQ provides cloud based software for window, door, screen, and partition manufacturers.",
+    "WDQ window and door manufacturing software for fenestration shops — cloud quoting, CNC, inventory, production scheduling, and dealer portals. Based in Omaha, Nebraska.",
 } as const;
 
 export const manufacturingHero = {

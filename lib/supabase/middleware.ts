@@ -72,6 +72,17 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(dest, 301);
   }
 
+  // 0b) /dealers|/dealer → app login with noindex (SEO: don't credit marketing host).
+  const dealersPath = path.replace(/\/+$/, "") || "/";
+  if (dealersPath === "/dealers" || dealersPath === "/dealer") {
+    const res = NextResponse.redirect(
+      "https://wdq.windoorquote.com/dealers/login",
+      308,
+    );
+    res.headers.set("X-Robots-Tag", "noindex, nofollow");
+    return res;
+  }
+
   // 1) Spam / hacked WP paths → 410 Gone (check before slash strip so
   //    /pinkcupid.../ and ?et_blog are caught either way).
   if (shouldReturnGone(path, request.nextUrl.searchParams)) {

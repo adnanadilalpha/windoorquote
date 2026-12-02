@@ -253,9 +253,9 @@ export const fallbacks = {
     );
   },
   siteMeta: {
-    title: "Cloud Based Window and Door Quoting Software • WinDoor Quote",
+    title: "Window and Door Quoting Software (WDQ) • WinDoor Quote",
     description:
-      "Taking the complex and making it simple. WDQ is a cloud based ERP Window and Door Quoting Software for manufacturers that is fast, reliable, and intuitive.",
+      "WDQ (WinDoor Quote) is cloud-based window and door quoting software and ERP for fenestration manufacturers — fast, reliable, and built for shops that quote, produce, and ship.",
   } satisfies SiteMeta,
   header: {
     logo_path: "/images/logo.png",
@@ -343,9 +343,10 @@ export const fallbacks = {
     videos_title: "VIDEO DEMOS",
   } satisfies HomeSectionLabels,
   manufacturingMeta: {
-    title: "Window and Door Manufacturing Software • WinDoor Quote",
+    title:
+      "Window and Door Manufacturing Software | WDQ Quoting • WinDoor Quote",
     description:
-      "Based in Omaha, Nebraska, WDQ provides cloud based software for window, door, screen, and partition manufacturers.",
+      "WDQ window and door manufacturing software for fenestration shops — cloud quoting, CNC, inventory, production scheduling, and dealer portals. Based in Omaha, Nebraska.",
   } satisfies SiteMeta,
   manufacturingHero: {
     title: "Window and Door Manufacturing Software",
