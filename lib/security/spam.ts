@@ -7,9 +7,8 @@ export function countLinksInMessage(message: string) {
 }
 
 /**
- * Spam checks for contact form bots.
- * Visitor email is only lead info — delivery uses the site owner's SMTP —
- * so we do not judge or rate-limit by the submitted email address.
+ * Light contact-form bot checks only.
+ * No content / email-domain blocking — avoid dropping real inquiries.
  */
 export function evaluateContactSpam(options: {
   settings: SiteSecuritySettings;
