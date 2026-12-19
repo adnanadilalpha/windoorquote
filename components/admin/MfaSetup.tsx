@@ -5,14 +5,19 @@ import { createClient } from "@/lib/supabase/client";
 import {
   formatWebAuthnError,
   supportsPasskeys,
-  webauthnRpConfig,
 } from "@/lib/admin/webauthn";
 
-type FactorRow = {
+type TotpFactor = {
   id: string;
   friendly_name?: string | null;
   status: string;
-  factor_type?: string;
+};
+
+type PasskeyRow = {
+  id: string;
+  friendly_name?: string;
+  created_at: string;
+  last_used_at?: string;
 };
 
 type EnrollDraft = {
@@ -22,8 +27,8 @@ type EnrollDraft = {
 };
 
 export default function MfaSetup() {
-  const [totpFactors, setTotpFactors] = useState<FactorRow[]>([]);
-  const [passkeyFactors, setPasskeyFactors] = useState<FactorRow[]>([]);
+  const [totpFactors, setTotpFactors] = useState<TotpFactor[]>([]);
+  const [passkeys, setPasskeys] = useState<PasskeyRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -32,18 +37,28 @@ export default function MfaSetup() {
   const [passkeysOk, setPasskeysOk] = useState(false);
   const [pending, startTransition] = useTransition();
 
-  const refreshFactors = useCallback(async () => {
+  const refresh = useCallback(async () => {
     const supabase = createClient();
-    const { data, error: listError } = await supabase.auth.mfa.listFactors();
-    if (listError) {
-      setError(listError.message);
+    const [factorsRes, passkeysRes] = await Promise.all([
+      supabase.auth.mfa.listFactors(),
+      supabase.auth.passkey.list(),
+    ]);
+
+    if (factorsRes.error) {
+      setError(factorsRes.error.message);
       setTotpFactors([]);
-      setPasskeyFactors([]);
-      return;
+    } else {
+      setTotpFactors(factorsRes.data.totp ?? []);
     }
-    setTotpFactors(data.totp ?? []);
-    setPasskeyFactors(data.webauthn ?? []);
-    setError(null);
+
+    if (passkeysRes.error) {
+      setError(passkeysRes.error.message);
+      setPasskeys([]);
+    } else {
+      setPasskeys(passkeysRes.data ?? []);
+    }
+
+    if (!factorsRes.error && !passkeysRes.error) setError(null);
   }, []);
 
   useEffect(() => {
@@ -51,22 +66,50 @@ export default function MfaSetup() {
     let cancelled = false;
     (async () => {
       setLoading(true);
-      await refreshFactors();
+      await refresh();
       if (!cancelled) setLoading(false);
     })();
     return () => {
       cancelled = true;
     };
-  }, [refreshFactors]);
+  }, [refresh]);
 
-  async function cleanupUnverified() {
-    const supabase = createClient();
-    const { data: all } = await supabase.auth.mfa.listFactors();
-    for (const factor of all?.all ?? []) {
-      if (factor.status === "unverified") {
-        await supabase.auth.mfa.unenroll({ factorId: factor.id });
-      }
+  async function registerPasskey() {
+    setError(null);
+    setMessage(null);
+
+    if (!supportsPasskeys()) {
+      setError("This browser doesn’t support passkeys.");
+      return;
     }
+
+    const supabase = createClient();
+    const { data, error: registerError } = await supabase.auth.registerPasskey();
+
+    if (registerError || !data) {
+      setError(formatWebAuthnError(registerError));
+      return;
+    }
+
+    setMessage(
+      "Passkey saved. Next time you can open the CMS with Face ID / Touch ID / Windows Hello.",
+    );
+    await refresh();
+  }
+
+  async function removePasskey(passkeyId: string) {
+    setError(null);
+    setMessage(null);
+    const supabase = createClient();
+    const { error: deleteError } = await supabase.auth.passkey.delete({
+      passkeyId,
+    });
+    if (deleteError) {
+      setError(deleteError.message);
+      return;
+    }
+    setMessage("Passkey removed.");
+    await refresh();
   }
 
   async function startTotpEnrollment() {
@@ -75,7 +118,12 @@ export default function MfaSetup() {
     setVerifyCode("");
 
     const supabase = createClient();
-    await cleanupUnverified();
+    const { data: all } = await supabase.auth.mfa.listFactors();
+    for (const factor of all?.all ?? []) {
+      if (factor.status === "unverified") {
+        await supabase.auth.mfa.unenroll({ factorId: factor.id });
+      }
+    }
 
     const { data, error: enrollError } = await supabase.auth.mfa.enroll({
       factorType: "totp",
@@ -115,9 +163,9 @@ export default function MfaSetup() {
     setEnroll(null);
     setVerifyCode("");
     setMessage(
-      "Authenticator app is on. You can use the 6-digit code at sign-in.",
+      "Authenticator app is on. Used as backup when you sign in with email and password.",
     );
-    await refreshFactors();
+    await refresh();
   }
 
   async function cancelTotpEnrollment() {
@@ -129,45 +177,7 @@ export default function MfaSetup() {
     setError(null);
   }
 
-  async function registerPasskey() {
-    setError(null);
-    setMessage(null);
-
-    if (!supportsPasskeys()) {
-      setError("This browser doesn’t support passkeys.");
-      return;
-    }
-
-    const supabase = createClient();
-    await cleanupUnverified();
-
-    const label = `Passkey · ${new Date().toLocaleDateString()}`;
-    const { data, error: registerError } =
-      await supabase.auth.mfa.webauthn.register(
-        {
-          friendlyName: label,
-          webauthn: webauthnRpConfig(),
-        },
-        {
-          authenticatorSelection: {
-            residentKey: "preferred",
-            userVerification: "required",
-          },
-        },
-      );
-
-    if (registerError || !data) {
-      setError(formatWebAuthnError(registerError));
-      return;
-    }
-
-    setMessage(
-      "Passkey saved. Next sign-in can use Face ID, Touch ID, Windows Hello, or your security key.",
-    );
-    await refreshFactors();
-  }
-
-  async function removeFactor(factorId: string, kind: "totp" | "webauthn") {
+  async function removeTotp(factorId: string) {
     setError(null);
     setMessage(null);
     const supabase = createClient();
@@ -178,12 +188,8 @@ export default function MfaSetup() {
       setError(unenrollError.message);
       return;
     }
-    setMessage(
-      kind === "webauthn"
-        ? "Passkey removed."
-        : "Authenticator removed.",
-    );
-    await refreshFactors();
+    setMessage("Authenticator removed.");
+    await refresh();
   }
 
   if (loading) {
@@ -207,41 +213,41 @@ export default function MfaSetup() {
         <div>
           <h2 className="mb-1!">Passkey (recommended)</h2>
           <p className="text-sm text-body-muted">
-            Fastest and strongest second factor — Face ID, Touch ID, Windows
-            Hello, or a hardware key. Still free. Keep an authenticator app as
-            backup if you can.
+            Sign into the CMS with Face ID, Touch ID, Windows Hello, or a
+            security key — no code to type. Uses Supabase Passkeys.
           </p>
         </div>
 
         {!passkeysOk ? (
           <p className="text-sm text-amber-800">
-            This browser doesn’t support passkeys. Use an authenticator app
+            This browser doesn’t support passkeys. Use password + authenticator
             below, or try Chrome/Safari/Edge on a device with biometrics.
           </p>
         ) : null}
 
-        {passkeyFactors.length > 0 ? (
+        {passkeys.length > 0 ? (
           <ul className="space-y-3">
-            {passkeyFactors.map((factor) => (
+            {passkeys.map((item) => (
               <li
-                key={factor.id}
+                key={item.id}
                 className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-navy-800/10 bg-paper-50 px-3 py-3"
               >
                 <div>
                   <p className="text-sm font-medium text-navy-800">
-                    {factor.friendly_name || "Passkey"}
+                    {item.friendly_name || "Passkey"}
                   </p>
-                  <p className="text-xs text-body-muted capitalize">
-                    Status: {factor.status}
+                  <p className="text-xs text-body-muted">
+                    Added {new Date(item.created_at).toLocaleString()}
+                    {item.last_used_at
+                      ? ` · Last used ${new Date(item.last_used_at).toLocaleString()}`
+                      : ""}
                   </p>
                 </div>
                 <button
                   type="button"
                   disabled={pending}
                   onClick={() =>
-                    startTransition(() =>
-                      void removeFactor(factor.id, "webauthn"),
-                    )
+                    startTransition(() => void removePasskey(item.id))
                   }
                   className="inline-flex h-9 items-center rounded-lg border border-red-200 bg-white px-3 text-sm font-medium text-red-700 transition hover:bg-red-50 disabled:opacity-60"
                 >
@@ -258,16 +264,16 @@ export default function MfaSetup() {
           onClick={() => startTransition(() => void registerPasskey())}
           className="inline-flex h-10 items-center rounded-lg bg-[#12689b] px-4 text-sm font-semibold text-white transition hover:bg-[#0f5a86] disabled:opacity-60"
         >
-          {passkeyFactors.length ? "Add another passkey" : "Add passkey"}
+          {passkeys.length ? "Add another passkey" : "Add passkey"}
         </button>
       </div>
 
       <div className="admin-card space-y-3">
         <div>
-          <h2 className="mb-1!">Authenticator app (TOTP)</h2>
+          <h2 className="mb-1!">Authenticator app (backup)</h2>
           <p className="text-sm text-body-muted">
-            Backup codes from Google Authenticator, 1Password, Authy, or similar.
-            Useful if you don’t have this device’s passkey with you.
+            Optional. Used when you sign in with email and password instead of a
+            passkey.
           </p>
         </div>
 
@@ -301,7 +307,7 @@ export default function MfaSetup() {
                   type="button"
                   disabled={pending}
                   onClick={() =>
-                    startTransition(() => void removeFactor(factor.id, "totp"))
+                    startTransition(() => void removeTotp(factor.id))
                   }
                   className="inline-flex h-9 items-center rounded-lg border border-red-200 bg-white px-3 text-sm font-medium text-red-700 transition hover:bg-red-50 disabled:opacity-60"
                 >

@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { sessionMeetsAdminAuth } from "@/lib/admin/auth-strength";
 import {
   ADMIN_IDLE_COOKIE,
   adminIdleCookieOptions,
@@ -226,9 +227,9 @@ export async function updateSession(request: NextRequest) {
       return redirect;
     }
 
-    // MFA enrolled but not verified this session → finish challenge on login.
+    // TOTP enrolled but not verified — unless this session already used a passkey.
     const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-    if (aal?.nextLevel === "aal2" && aal.currentLevel !== "aal2") {
+    if (!sessionMeetsAdminAuth(aal)) {
       const url = request.nextUrl.clone();
       url.pathname = "/admin/login";
       url.search = "";
@@ -267,7 +268,7 @@ export async function updateSession(request: NextRequest) {
         const { data: aal } =
           await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
         // Password-only so far — keep them on login for the authenticator step.
-        if (aal?.nextLevel === "aal2" && aal.currentLevel !== "aal2") {
+        if (!sessionMeetsAdminAuth(aal)) {
           return supabaseResponse;
         }
 

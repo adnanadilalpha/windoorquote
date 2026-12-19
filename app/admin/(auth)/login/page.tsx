@@ -13,8 +13,7 @@ export default function AdminLoginPage() {
             Sign in to CMS
           </h1>
           <p className="mt-1 text-sm text-body-muted">
-            Email and password first. If two-factor is on, you’ll use a passkey
-            or authenticator code next.
+            Prefer Face ID / Passkey. Email and password still work as a backup.
           </p>
         </div>
         <div className="px-6 py-6 sm:px-8 sm:py-7">

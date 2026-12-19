@@ -6,7 +6,7 @@ export function createClient() {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
       auth: {
-        // Required for experimental passkey / WebAuthn MFA helpers.
+        // Required for Supabase Passkeys (registerPasskey / signInWithPasskey).
         experimental: { passkey: true },
       },
     },

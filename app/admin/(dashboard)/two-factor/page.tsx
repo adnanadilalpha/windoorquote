@@ -6,8 +6,8 @@ export default function TwoFactorPage() {
       <header>
         <h1 className="admin-page-title">Two-factor authentication</h1>
         <p className="admin-page-desc">
-          Prefer a passkey for faster, phishing-resistant sign-in. Keep an
-          authenticator app as backup. Both are free — no SMS.
+          Add a passkey so you can open the CMS with Face ID / Touch ID. Keep an
+          authenticator app as backup for password sign-in.
         </p>
       </header>
       <MfaSetup />

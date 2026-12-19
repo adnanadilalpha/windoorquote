@@ -7,21 +7,19 @@ export function supportsPasskeys(): boolean {
   );
 }
 
-export function webauthnRpConfig() {
-  return {
-    rpId: window.location.hostname,
-    rpOrigins: [window.location.origin],
-  };
-}
-
 export function formatWebAuthnError(error: unknown): string {
   if (!error || typeof error !== "object") {
-    return "Passkey failed. Try again or use your authenticator code.";
+    return "Passkey failed. Try again or use email and password.";
   }
-  const err = error as { name?: string; message?: string; code?: string };
+  const err = error as {
+    name?: string;
+    message?: string;
+    code?: string;
+    error_code?: string;
+  };
   const message = err.message ?? "";
   const name = err.name ?? "";
-  const code = err.code ?? "";
+  const code = err.code ?? err.error_code ?? "";
 
   if (
     name === "NotAllowedError" ||
@@ -30,12 +28,12 @@ export function formatWebAuthnError(error: unknown): string {
   ) {
     return "Passkey prompt was cancelled.";
   }
-  if (
-    /passkey_disabled|not enabled/i.test(message) ||
-    code === "passkey_disabled"
-  ) {
-    return "Passkeys are not enabled for this project yet. Enable WebAuthn / Passkeys in Supabase Auth settings.";
+  if (/passkey_disabled/i.test(message) || code === "passkey_disabled") {
+    return "Enable Passkeys in Supabase: Authentication → Passkeys (set RP ID + origins).";
+  }
+  if (/webauthn_challenge_expired/i.test(message) || code === "webauthn_challenge_expired") {
+    return "Passkey prompt timed out. Try Sign in with Face ID / Passkey again.";
   }
   if (message) return message;
-  return "Passkey failed. Try again or use your authenticator code.";
+  return "Passkey failed. Try again or use email and password.";
 }
