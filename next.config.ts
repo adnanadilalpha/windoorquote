@@ -76,6 +76,9 @@ const nextConfig: NextConfig = {
   // would otherwise run first and hide the Gone response).
   trailingSlash: false,
   skipTrailingSlashRedirect: true,
+  experimental: {
+    agentUpgrade: "security",
+  },
   images: {
     remotePatterns: [
       {
