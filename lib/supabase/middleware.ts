@@ -1,10 +1,36 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import {
+  ADMIN_IDLE_COOKIE,
+  adminIdleCookieOptions,
+  isAdminIdleExpired,
+} from "@/lib/admin/session-timeout";
 import { getSiteSecuritySettingsCached } from "@/lib/security/load-settings";
 import { getRequestCountry } from "@/lib/security/request-country";
 import { isCountryAllowed } from "@/lib/security/settings";
 import { isSearchEngineCrawler } from "@/lib/seo/crawler";
 import { shouldReturnGone } from "@/lib/seo/spam-gone";
+
+function copyCookies(from: NextResponse, to: NextResponse) {
+  from.cookies.getAll().forEach((cookie) => {
+    to.cookies.set(cookie.name, cookie.value);
+  });
+}
+
+function clearAdminIdleCookie(response: NextResponse) {
+  response.cookies.set(ADMIN_IDLE_COOKIE, "", {
+    ...adminIdleCookieOptions(0),
+    maxAge: 0,
+  });
+}
+
+function touchAdminIdleCookie(response: NextResponse, now = Date.now()) {
+  response.cookies.set(
+    ADMIN_IDLE_COOKIE,
+    String(now),
+    adminIdleCookieOptions(),
+  );
+}
 
 const MARKETING_HOSTS = new Set([
   "www.windoorquote.com",
@@ -165,7 +191,22 @@ export async function updateSession(request: NextRequest) {
       const url = request.nextUrl.clone();
       url.pathname = "/admin/login";
       url.searchParams.set("next", path);
-      return NextResponse.redirect(url);
+      const redirect = NextResponse.redirect(url);
+      clearAdminIdleCookie(redirect);
+      return redirect;
+    }
+
+    const lastActive = request.cookies.get(ADMIN_IDLE_COOKIE)?.value;
+    if (isAdminIdleExpired(lastActive)) {
+      await supabase.auth.signOut();
+      const url = request.nextUrl.clone();
+      url.pathname = "/admin/login";
+      url.search = "";
+      url.searchParams.set("error", "session_expired");
+      const redirect = NextResponse.redirect(url);
+      copyCookies(supabaseResponse, redirect);
+      clearAdminIdleCookie(redirect);
+      return redirect;
     }
 
     const { data: admin } = await supabase
@@ -179,22 +220,66 @@ export async function updateSession(request: NextRequest) {
       const url = request.nextUrl.clone();
       url.pathname = "/admin/login";
       url.searchParams.set("error", "not_admin");
-      return NextResponse.redirect(url);
+      const redirect = NextResponse.redirect(url);
+      copyCookies(supabaseResponse, redirect);
+      clearAdminIdleCookie(redirect);
+      return redirect;
     }
+
+    // MFA enrolled but not verified this session → finish challenge on login.
+    const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (aal?.nextLevel === "aal2" && aal.currentLevel !== "aal2") {
+      const url = request.nextUrl.clone();
+      url.pathname = "/admin/login";
+      url.search = "";
+      url.searchParams.set("error", "mfa_required");
+      url.searchParams.set("next", path);
+      const redirect = NextResponse.redirect(url);
+      copyCookies(supabaseResponse, redirect);
+      return redirect;
+    }
+
+    touchAdminIdleCookie(supabaseResponse);
   }
 
-  if (isLoginRoute && user) {
-    const { data: admin } = await supabase
-      .from("admins")
-      .select("user_id")
-      .eq("user_id", user.id)
-      .maybeSingle();
+  if (isLoginRoute) {
+    if (user) {
+      const { data: admin } = await supabase
+        .from("admins")
+        .select("user_id")
+        .eq("user_id", user.id)
+        .maybeSingle();
 
-    if (admin) {
-      const url = request.nextUrl.clone();
-      url.pathname = "/admin/home";
-      return NextResponse.redirect(url);
+      if (admin) {
+        const lastActive = request.cookies.get(ADMIN_IDLE_COOKIE)?.value;
+        if (isAdminIdleExpired(lastActive)) {
+          await supabase.auth.signOut();
+          const url = request.nextUrl.clone();
+          url.pathname = "/admin/login";
+          url.search = "";
+          url.searchParams.set("error", "session_expired");
+          const redirect = NextResponse.redirect(url);
+          copyCookies(supabaseResponse, redirect);
+          clearAdminIdleCookie(redirect);
+          return redirect;
+        }
+
+        const { data: aal } =
+          await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+        // Password-only so far — keep them on login for the authenticator step.
+        if (aal?.nextLevel === "aal2" && aal.currentLevel !== "aal2") {
+          return supabaseResponse;
+        }
+
+        const url = request.nextUrl.clone();
+        url.pathname = "/admin/home";
+        const redirect = NextResponse.redirect(url);
+        copyCookies(supabaseResponse, redirect);
+        touchAdminIdleCookie(redirect);
+        return redirect;
+      }
     }
+    clearAdminIdleCookie(supabaseResponse);
   }
 
   if (isAppOrClientSubdomain(host)) {

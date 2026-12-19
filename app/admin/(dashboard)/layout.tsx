@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import AdminIdleGuard from "@/components/admin/AdminIdleGuard";
 import AdminSidebar from "@/components/admin/AdminSidebar";
 import { ConfirmProvider } from "@/components/admin/ConfirmDialog";
 import "../admin.css";
@@ -26,6 +27,7 @@ export default async function AdminDashboardLayout({
 
   return (
     <ConfirmProvider>
+      <AdminIdleGuard />
       <div className="min-h-dvh bg-paper-50 text-navy-800">
         <AdminSidebar email={admin.email} />
         <div className="lg:pl-56">

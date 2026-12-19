@@ -8,6 +8,7 @@ import {
   GlobeLock,
   Home,
   Inbox,
+  KeyRound,
   LogOut,
   Mail,
   Menu,
@@ -18,6 +19,7 @@ import {
   X,
 } from "lucide-react";
 import { useState } from "react";
+import { ADMIN_IDLE_COOKIE } from "@/lib/admin/session-timeout";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 
@@ -29,6 +31,7 @@ const nav = [
   { href: "/admin/contact-inbox", label: "Inbox", icon: Inbox },
   { href: "/admin/email", label: "Email setup", icon: Mail },
   { href: "/admin/security", label: "Security", icon: GlobeLock },
+  { href: "/admin/two-factor", label: "Two-factor", icon: KeyRound },
   { href: "/admin/admins", label: "Admins", icon: Users },
   { href: "/admin/settings", label: "Site & Nav", icon: Settings },
 ];
@@ -39,6 +42,7 @@ export default function AdminSidebar({ email }: { email: string }) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   async function signOut() {
+    document.cookie = `${ADMIN_IDLE_COOKIE}=; Path=/admin; Max-Age=0; SameSite=Lax`;
     const supabase = createClient();
     await supabase.auth.signOut();
     router.push("/admin/login");
