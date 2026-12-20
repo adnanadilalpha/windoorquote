@@ -14,8 +14,9 @@ export {
 
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 90; // 90 days
 
+/** Opt-in: unset or anything other than "1" keeps everyone on control (/). */
 export function landingExperimentEnabled(): boolean {
-  return process.env.LANDING_V2_EXPERIMENT !== "0";
+  return process.env.LANDING_V2_EXPERIMENT === "1";
 }
 
 function cookieOptions(maxAge = COOKIE_MAX_AGE) {
