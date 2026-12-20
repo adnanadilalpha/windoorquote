@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useState, useTransition } from "react";
+import posthog from "posthog-js";
 import { createClient } from "@/lib/supabase/client";
 import {
   formatWebAuthnError,
@@ -91,6 +92,7 @@ export default function MfaSetup() {
       return;
     }
 
+    posthog.capture("passkey_registered");
     setMessage(
       "Passkey saved. Next time you can open the CMS with Face ID / Touch ID / Windows Hello.",
     );
@@ -160,6 +162,7 @@ export default function MfaSetup() {
       return;
     }
 
+    posthog.capture("totp_enabled");
     setEnroll(null);
     setVerifyCode("");
     setMessage(

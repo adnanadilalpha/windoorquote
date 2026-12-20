@@ -10,6 +10,16 @@ const supabaseHost = (() => {
   }
 })();
 
+// Proxy PostHog through our own domain; follows the region in NEXT_PUBLIC_POSTHOG_HOST (us or eu).
+const posthogApiHost = (() => {
+  try {
+    return new URL(process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://us.i.posthog.com").hostname;
+  } catch {
+    return "us.i.posthog.com";
+  }
+})();
+const posthogAssetHost = posthogApiHost.replace(".i.posthog.com", "-assets.i.posthog.com");
+
 /**
  * Google Analytics / Ads / Tag Manager / DoubleClick allowlist.
  * Note: CSP wildcards are one label only, so both `*.doubleclick.net`
@@ -90,6 +100,22 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return getLegacyRedirects();
+  },
+  async rewrites() {
+    return [
+      {
+        source: "/ingest/static/:path*",
+        destination: `https://${posthogAssetHost}/static/:path*`,
+      },
+      {
+        source: "/ingest/array/:path*",
+        destination: `https://${posthogAssetHost}/array/:path*`,
+      },
+      {
+        source: "/ingest/:path*",
+        destination: `https://${posthogApiHost}/:path*`,
+      },
+    ];
   },
   async headers() {
     return [

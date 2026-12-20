@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import Image from "next/image";
+import posthog from "posthog-js";
 import { ImagePlus, RefreshCw, Trash2 } from "lucide-react";
 import { UploadProgressPanel } from "@/components/admin/UploadProgressPanel";
 import {
@@ -83,6 +84,12 @@ export function MediaField({
         );
       });
 
+      posthog.capture("media_uploaded", {
+        folder,
+        file_type: file.type,
+        file_size: file.size,
+        replaced_existing: Boolean(replacePath),
+      });
       onChange(media.publicUrl);
       setUploadState(null);
     } catch (uploadError) {

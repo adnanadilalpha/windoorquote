@@ -7,6 +7,7 @@ import {
   useState,
   useTransition,
 } from "react";
+import posthog from "posthog-js";
 import { Plus, ChevronUp, ChevronDown, Pencil, Trash2 } from "lucide-react";
 import { createRow, deleteRow, reorderRows, updateRow } from "@/lib/actions/cms";
 import { MediaField } from "@/components/admin/MediaField";
@@ -116,6 +117,7 @@ export default function CollectionEditor({
           return;
         }
         if (result.data) setItems([...items, result.data as Item]);
+        posthog.capture("cms_item_saved", { table, action: "created" });
         setMessage("Created.");
         closeForm();
       } else if (editing) {
@@ -129,6 +131,7 @@ export default function CollectionEditor({
             it.id === editing.id ? { ...it, ...payload } : it,
           ),
         );
+        posthog.capture("cms_item_saved", { table, action: "updated" });
         setMessage("Updated.");
         closeForm();
       }
@@ -151,6 +154,7 @@ export default function CollectionEditor({
       }
       setItems(items.filter((it) => it.id !== id));
       if (editing?.id === id) closeForm();
+      posthog.capture("cms_item_deleted", { table });
       setMessage("Deleted.");
     });
   }

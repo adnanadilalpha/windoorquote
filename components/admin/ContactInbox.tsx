@@ -2,6 +2,7 @@
 
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
+import posthog from "posthog-js";
 import { deleteContact, markContactRead } from "@/lib/actions/cms";
 import { useConfirm } from "@/components/admin/ConfirmDialog";
 import type { ContactSubmission } from "@/lib/content/types";
@@ -56,6 +57,7 @@ export default function ContactInbox({
     if (!ok) return;
     startTransition(async () => {
       await deleteContact(id);
+      posthog.capture("contact_submission_deleted");
       router.refresh();
     });
   }

@@ -19,6 +19,7 @@ import {
   X,
 } from "lucide-react";
 import { useState } from "react";
+import posthog from "posthog-js";
 import { ADMIN_IDLE_COOKIE } from "@/lib/admin/session-timeout";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
@@ -45,6 +46,7 @@ export default function AdminSidebar({ email }: { email: string }) {
     document.cookie = `${ADMIN_IDLE_COOKIE}=; Path=/admin; Max-Age=0; SameSite=Lax`;
     const supabase = createClient();
     await supabase.auth.signOut();
+    posthog.reset();
     router.push("/admin/login");
     router.refresh();
   }

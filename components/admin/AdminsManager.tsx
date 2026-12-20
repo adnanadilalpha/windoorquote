@@ -2,6 +2,7 @@
 
 import { FormEvent, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import posthog from "posthog-js";
 import {
   Check,
   Copy,
@@ -134,6 +135,7 @@ export default function AdminsManager({ admins, currentUserId }: Props) {
         setError(result.error);
         return;
       }
+      posthog.capture("admin_created");
       form.reset();
       setCreatePassword("");
       setMessage("Admin created. They can sign in at /admin/login.");
@@ -152,6 +154,9 @@ export default function AdminsManager({ admins, currentUserId }: Props) {
         setError(result.error);
         return;
       }
+      posthog.capture("admin_password_changed", {
+        is_self: userId === currentUserId,
+      });
       setPasswordFor(null);
       setNewPassword("");
       setMessage("Password updated.");
@@ -174,6 +179,7 @@ export default function AdminsManager({ admins, currentUserId }: Props) {
         setError(result.error);
         return;
       }
+      posthog.capture("admin_removed");
       setMessage("Admin removed.");
       router.refresh();
     });
