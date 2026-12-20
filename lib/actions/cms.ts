@@ -23,6 +23,8 @@ import {
   isCmsSettingKey,
 } from "@/lib/content/cms-tables";
 import { headers } from "next/headers";
+import { after } from "next/server";
+import { flushPostHogLogs, logToPostHog } from "@/lib/logging/posthog-logs";
 
 const CONTACT_LIMITS = {
   name: 200,
@@ -226,6 +228,10 @@ export async function submitContactForm(formData: FormData) {
   });
 
   if (spam.blocked) {
+    logToPostHog("warn", "contact form submission blocked as spam", {
+      silent: Boolean(spam.silent),
+    });
+    after(flushPostHogLogs);
     if (spam.silent) {
       return { success: true };
     }
@@ -235,6 +241,8 @@ export async function submitContactForm(formData: FormData) {
   const headerStore = await headers();
   const clientIp = getClientIp(headerStore);
   if (isIpRateLimited(clientIp, security)) {
+    logToPostHog("warn", "contact form submission rate limited");
+    after(flushPostHogLogs);
     return {
       error:
         "You've sent too many messages recently. Please try again later.",
@@ -257,7 +265,13 @@ export async function submitContactForm(formData: FormData) {
     .select("id")
     .single();
 
-  if (error) return { error: error.message };
+  if (error) {
+    logToPostHog("error", "contact form submission could not be stored", {
+      "error.code": error.code ?? "unknown",
+    });
+    after(flushPostHogLogs);
+    return { error: error.message };
+  }
 
   const { data: settingsRow } = await adminClient
     .from("contact_email_settings")
@@ -279,6 +293,13 @@ export async function submitContactForm(formData: FormData) {
       })
       .eq("id", inserted.id);
   }
+
+  logToPostHog(
+    delivery.status === "failed" ? "warn" : "info",
+    "contact form submission stored",
+    { email_status: String(delivery.status) },
+  );
+  after(flushPostHogLogs);
 
   revalidatePath("/admin/contact-inbox");
   return { success: true };

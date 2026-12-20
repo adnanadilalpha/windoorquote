@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import posthog from "posthog-js";
 import { sessionMeetsAdminAuth } from "@/lib/admin/auth-strength";
 import {
   ADMIN_IDLE_COOKIE,
@@ -18,6 +19,11 @@ function markAdminActive() {
   const opts = adminIdleCookieOptions();
   const secure = opts.secure ? "; Secure" : "";
   document.cookie = `${ADMIN_IDLE_COOKIE}=${Date.now()}; Path=${opts.path}; Max-Age=${opts.maxAge}; SameSite=${opts.sameSite}${secure}`;
+}
+
+/** Attach the stable Supabase user id (not the email) as the PostHog distinct id. */
+function identifyAdmin(user: { id: string; email?: string | null }) {
+  posthog.identify(user.id, user.email ? { email: user.email } : undefined);
 }
 
 type Step = "credentials" | "mfa" | "checking";
@@ -85,6 +91,7 @@ export default function LoginForm() {
         return;
       }
 
+      identifyAdmin(user);
       markAdminActive();
       router.replace(nextPath);
       router.refresh();
@@ -121,13 +128,19 @@ export default function LoginForm() {
     return user;
   }
 
-  async function finishLogin() {
+  async function finishLogin(method: "password" | "passkey" | "totp") {
+    const supabase = createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (user) identifyAdmin(user);
+    posthog.capture("admin_signed_in", { method });
     markAdminActive();
     router.push(nextPath);
     router.refresh();
   }
 
-  async function maybeChallengeTotpThenFinish() {
+  async function maybeChallengeTotpThenFinish(method: "password" | "passkey") {
     const supabase = createClient();
     const { data: aal, error: aalError } =
       await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
@@ -152,7 +165,7 @@ export default function LoginForm() {
       return;
     }
 
-    await finishLogin();
+    await finishLogin(method);
   }
 
   async function onPasskeySignIn() {
@@ -180,7 +193,7 @@ export default function LoginForm() {
       return;
     }
 
-    await maybeChallengeTotpThenFinish();
+    await maybeChallengeTotpThenFinish("passkey");
     setLoading(false);
   }
 
@@ -211,7 +224,7 @@ export default function LoginForm() {
       return;
     }
 
-    await maybeChallengeTotpThenFinish();
+    await maybeChallengeTotpThenFinish("password");
     setLoading(false);
   }
 
@@ -238,7 +251,7 @@ export default function LoginForm() {
       return;
     }
 
-    await finishLogin();
+    await finishLogin("totp");
   }
 
   async function backToCredentials() {
@@ -246,6 +259,7 @@ export default function LoginForm() {
     setError(null);
     const supabase = createClient();
     await supabase.auth.signOut();
+    posthog.reset();
     setTotpFactorId(null);
     setMfaCode("");
     setStep("credentials");

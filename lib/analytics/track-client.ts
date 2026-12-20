@@ -1,3 +1,4 @@
+import posthog from "posthog-js";
 import { getOrRefreshSession } from "@/lib/analytics/client-session";
 import type { AnalyticsEventName } from "@/lib/analytics/event-types";
 import { normalizeAnalyticsPath } from "@/lib/analytics/normalize-path";
@@ -23,6 +24,12 @@ export async function trackAnalyticsEvent(
   const path = normalizeAnalyticsPath(
     options.path ?? window.location.pathname,
   );
+
+  posthog.capture(eventName, {
+    label: options.label ?? null,
+    path,
+    ...(options.metadata ?? {}),
+  });
 
   await fetch("/api/analytics/event", {
     method: "POST",

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
+import posthog from "posthog-js";
 import { createClient } from "@/lib/supabase/client";
 import {
   ADMIN_IDLE_COOKIE,
@@ -53,6 +54,7 @@ export default function AdminIdleGuard() {
       } catch {
         // Still send them to login.
       }
+      posthog.reset();
       router.replace("/admin/login?error=session_expired");
       router.refresh();
     }
