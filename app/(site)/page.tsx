@@ -9,6 +9,7 @@ import Videos from "@/components/home/Videos";
 import About from "@/components/home/About";
 import GeoFaq from "@/components/home/GeoFaq";
 import Contact from "@/components/home/Contact";
+import V2ExperimentBeacon from "@/components/v2/V2ExperimentBeacon";
 import JsonLd from "@/components/JsonLd";
 import {
   fallbacks,
@@ -71,6 +72,7 @@ export default async function Home() {
 
   return (
     <main className="story-flow">
+      <V2ExperimentBeacon variant="control" />
       <JsonLd data={[softwareApplicationJsonLd(), faqJsonLd(faq.items)]} />
       <Hero hero={hero} />
       <FlowWave tone="brand" />

@@ -11,6 +11,8 @@ import { getRequestCountry } from "@/lib/security/request-country";
 import { isCountryAllowed } from "@/lib/security/settings";
 import { isSearchEngineCrawler } from "@/lib/seo/crawler";
 import { shouldReturnGone } from "@/lib/seo/spam-gone";
+import { applyLandingExperiment } from "@/lib/ab/landing-experiment";
+import { applyMfgExperiment } from "@/lib/ab/mfg-experiment";
 
 function copyCookies(from: NextResponse, to: NextResponse) {
   from.cookies.getAll().forEach((cookie) => {
@@ -287,5 +289,6 @@ export async function updateSession(request: NextRequest) {
     supabaseResponse.headers.set("X-Robots-Tag", "noindex, nofollow");
   }
 
-  return supabaseResponse;
+  const afterLanding = await applyLandingExperiment(request, supabaseResponse);
+  return applyMfgExperiment(request, afterLanding);
 }

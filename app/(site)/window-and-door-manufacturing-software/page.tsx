@@ -6,6 +6,7 @@ import ContactForm from "@/components/home/ContactForm";
 import GeoFaq from "@/components/home/GeoFaq";
 import FlowWave from "@/components/FlowWave";
 import JsonLd from "@/components/JsonLd";
+import MfgExperimentBeacon from "@/components/mfg-v2/MfgExperimentBeacon";
 import {
   fallbacks,
   getFeatures,
@@ -17,7 +18,12 @@ import {
 import { mediaUrl } from "@/lib/content/media";
 import { ANALYTICS_EVENTS } from "@/lib/analytics/event-types";
 import { TrackedLink } from "@/components/analytics/TrackedLink";
-import { faqJsonLd, softwareApplicationJsonLd } from "@/lib/seo";
+import {
+  absoluteUrl,
+  faqJsonLd,
+  SITE_NAME,
+  softwareApplicationJsonLd,
+} from "@/lib/seo";
 import { buildPageMetadata } from "@/lib/seo/page-metadata";
 import type {
   HomeContact,
@@ -30,16 +36,49 @@ import type {
 
 export const revalidate = 300;
 
+const MFG_PATH = "/window-and-door-manufacturing-software";
+
 export async function generateMetadata(): Promise<Metadata> {
   const meta = await getSetting<SiteMeta>(
     "manufacturing_meta",
     fallbacks.manufacturingMeta,
   );
-  return buildPageMetadata({
+  const base = buildPageMetadata({
     title: meta.title,
     description: meta.description,
-    path: "/window-and-door-manufacturing-software",
+    path: MFG_PATH,
   });
+  const ogImage = absoluteUrl("/images/hero.jpg");
+
+  return {
+    ...base,
+    alternates: {
+      ...base.alternates,
+      canonical: MFG_PATH,
+    },
+    openGraph: {
+      type: "website",
+      locale: "en_US",
+      url: absoluteUrl(MFG_PATH),
+      siteName: SITE_NAME,
+      title: meta.title,
+      description: meta.description,
+      images: [
+        {
+          url: ogImage,
+          width: 1200,
+          height: 630,
+          alt: "WinDoor Quote manufacturing software",
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: meta.title,
+      description: meta.description,
+      images: [ogImage],
+    },
+  };
 }
 
 const pairIcons = {
@@ -114,6 +153,7 @@ export default async function ManufacturingSoftwarePage() {
 
   return (
     <main className="mfg-page">
+      <MfgExperimentBeacon variant="control" />
       <JsonLd data={[softwareApplicationJsonLd(), faqJsonLd(faq.items)]} />
       <section className="mfg-hero">
         <div className="mfg-hero-inner">

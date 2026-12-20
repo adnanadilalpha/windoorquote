@@ -11,6 +11,8 @@ export default function robots(): MetadataRoute.Robots {
           "/admin/",
           "/api/",
           "/blocked",
+          "/v2",
+          "/v2/",
           "/dealers",
           "/dealers/",
           "/dealer",
